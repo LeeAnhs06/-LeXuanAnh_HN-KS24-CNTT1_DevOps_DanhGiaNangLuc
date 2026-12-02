@@ -2,11 +2,15 @@ name: Release image
 
 on:
   push:
-    branches:
+    tags:
       - 'release-*'
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  image:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,9 +18,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
+          cache: gradle
 
       - name: Test
+        working-directory: app
         run: ./gradlew test
 
       - name: Login GHCR
@@ -26,9 +32,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/shoplite-km
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=raw,value=latest
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./app
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/shoplite-km:${{ github.ref_name }}
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.meta.outputs.tags }}

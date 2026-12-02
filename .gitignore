@@ -8,3 +8,8 @@ build/
 .vscode/
 .DS_Store
 *.log
+
+# Không commit tệp môi trường ở mọi thư mục
+.env
+.env.*
+!.env.example
